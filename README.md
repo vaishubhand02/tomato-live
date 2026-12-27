@@ -56,6 +56,22 @@ The system uses asynchronous order dispatch to assign available riders and provi
 - Rider latitude and longitude updates.
 - Order tracking API.
 - Server-Sent Events (SSE) for real-time communication.
+  
+  ### Live Order Tracking (SSE)
+
+The application provides Server-Sent Events (SSE) for live order tracking.
+
+**Subscribe to tracking updates:**
+
+`GET /api/orders/{id}/stream`
+
+**Send tracking updates:**
+
+`POST /api/orders/{id}/stream/update`
+
+The SSE endpoint maintains a connection with the client and sends updates when tracking data is published through the update endpoint.
+
+**Note:** Automatic rider-location broadcasting and ETA calculation are not yet implemented.
 
 ## 4. Order Status Lifecycle
 
@@ -97,7 +113,7 @@ The application follows a layered architecture.
 | Method | Endpoint | Description |
 |---|---|---|
 | POST | `/api/orders` | Create an order |
-| PUT | `/api/orders/{id}/status` | Update order status |
+| POST | /api/orders/{id}/status | Update order status |
 | GET | `/api/orders/{id}` | Retrieve order details |
 | GET | `/api/orders/{id}/track` | Track an order |
 
@@ -128,6 +144,18 @@ The application follows a layered architecture.
 |---|---|---|
 | GET | `/api/orders/{id}/stream` | Subscribe to order tracking stream |
 | POST | `/api/orders/{id}/stream/update` | Publish tracking updates |
+
+### Support API
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/support/ask` | Retrieve order information and support response |
+
+### Evaluation API
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/eval/actors` | Create test riders, restaurants, and customers (requires evaluation flag) |
 
 ## 7. Database
 
@@ -201,6 +229,10 @@ Open the following URL after starting the application:
 `http://localhost:8080/swagger-ui/index.html`
 
 Swagger UI provides interactive API documentation and allows users to explore available endpoints and request schemas.
+
+**Short documentation URL:**
+
+http://localhost:8080/docs
 
 ## 11. Health Check
 
