@@ -13,8 +13,8 @@ import com.tomato.live.entity.UserRole;
 import com.tomato.live.entity.OrderStatus;
 import com.tomato.live.entity.PaymentStatus;
 import com.tomato.live.entity.RiderOffer;
-
-import jakarta.annotation.PostConstruct;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 
 import com.tomato.live.repository.OrderRepository;
 import com.tomato.live.repository.UserRepository;
@@ -123,7 +123,7 @@ public class DispatchWorker {
         dispatchQueue.addOrderWithDelay(orderId, 15);
     }
 
-    @PostConstruct
+    @EventListener(ApplicationReadyEvent.class)
     public void startWorker() {
     	List<Order> pendingOrders =
     	        orderRepository.findByStatusAndPaymentStatus(
