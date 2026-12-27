@@ -27,10 +27,11 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
 
                 .requestMatchers("/actuator/**").permitAll()
-
+                .requestMatchers("/docs", "/docs/**").permitAll()
                 .requestMatchers("/api/auth/**").permitAll()
                 
                 .requestMatchers("/api/payments/webhook").permitAll()
+                .requestMatchers("/api/eval/actors").permitAll()
                 .requestMatchers(
                 	    "/swagger-ui/**",
                 	    "/swagger-ui.html",

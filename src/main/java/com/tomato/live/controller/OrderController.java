@@ -20,6 +20,7 @@ import com.tomato.live.entity.Order;
 import com.tomato.live.entity.RiderLocation;
 import com.tomato.live.repository.RiderLocationRepository;
 import com.tomato.live.service.OrderService;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import jakarta.validation.Valid;
 
@@ -141,4 +142,5 @@ public class OrderController {
 
         return response;
     }
+    
 }

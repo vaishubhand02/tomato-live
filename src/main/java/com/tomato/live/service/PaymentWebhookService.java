@@ -9,6 +9,7 @@ import com.tomato.live.entity.PaymentStatus;
 import com.tomato.live.repository.OrderRepository;
 import com.tomato.live.repository.PaymentEventRepository;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.beans.factory.annotation.Value;
 
 @Service
 public class PaymentWebhookService {
@@ -16,6 +17,8 @@ public class PaymentWebhookService {
     private final OrderRepository orderRepository;
     private final PaymentEventRepository paymentEventRepository;
     private final DispatchQueue dispatchQueue;
+    @Value("${webhook.secret}")
+    private String webhookSecret;
 
     public PaymentWebhookService(
             OrderRepository orderRepository,
@@ -56,12 +59,13 @@ public class PaymentWebhookService {
             javax.crypto.Mac mac =
                     javax.crypto.Mac.getInstance("HmacSHA256");
 
-            javax.crypto.spec.SecretKeySpec secretKey =
-                    new javax.crypto.spec.SecretKeySpec(
-                            "whsec_aiopen_r2_test".getBytes(
-                                    java.nio.charset.StandardCharsets.UTF_8),
-                            "HmacSHA256"
-                    );
+            
+                    		javax.crypto.spec.SecretKeySpec secretKey =
+                            new javax.crypto.spec.SecretKeySpec(
+                                    webhookSecret.getBytes(
+                                            java.nio.charset.StandardCharsets.UTF_8),
+                                    "HmacSHA256"
+                            );
 
             mac.init(secretKey);
 
@@ -106,32 +110,38 @@ public class PaymentWebhookService {
         }
     }
     
+    @Transactional
     public void processPayment(PaymentWebhookRequest request) {
 
-        if (paymentEventRepository.existsByEventId(request.getEvent_id())) {
+        if (request.getId() == null || request.getData() == null
+                || request.getData().getOrderId() == null) {
+            throw new IllegalArgumentException("Invalid payment webhook payload");
+        }
+
+        if (!"payment.succeeded".equals(request.getType())) {
+            throw new IllegalArgumentException("Unsupported payment event type");
+        }
+
+        if (paymentEventRepository.existsByEventId(request.getId())) {
             return;
         }
 
-        Order order = orderRepository.findById(request.getOrder_id())
+        Order order = orderRepository.findById(request.getData().getOrderId())
                 .orElseThrow(() -> new IllegalArgumentException("Order not found"));
 
         PaymentEvent event = new PaymentEvent();
-        event.setEventId(request.getEvent_id());
-        event.setOrderId(request.getOrder_id());
-        event.setPaymentStatus(request.getStatus());
+        event.setEventId(request.getId());
+        event.setOrderId(request.getData().getOrderId());
+        event.setPaymentStatus("SUCCESS");
         event.setReceivedAt(java.time.LocalDateTime.now());
 
         paymentEventRepository.save(event);
 
-        if ("SUCCESS".equalsIgnoreCase(request.getStatus())) {
-            order.setPaymentStatus(PaymentStatus.PAID);
-        } else if ("FAILED".equalsIgnoreCase(request.getStatus())) {
-            order.setPaymentStatus(PaymentStatus.FAILED);
-        } else {
-            throw new IllegalArgumentException("Invalid payment status");
-        }
-
+        order.setPaymentStatus(PaymentStatus.PAID);
         orderRepository.save(order);
-        
+
+        if (order.getStatus() == com.tomato.live.entity.OrderStatus.READY) {
+        	dispatchQueue.addOrder(order.getId());
+        }
     }
 }

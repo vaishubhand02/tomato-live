@@ -1,35 +1,65 @@
 package com.tomato.live.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+import java.math.BigDecimal;
+
 public class PaymentWebhookRequest {
 
-    private String event_id;
-    private String order_id;
-    private String status;
+    private String id;
+    private String type;
+    private Data data;
 
     public PaymentWebhookRequest() {
     }
 
-    public String getEvent_id() {
-        return event_id;
+    public String getId() {
+        return id;
     }
 
-    public void setEvent_id(String event_id) {
-        this.event_id = event_id;
+    public void setId(String id) {
+        this.id = id;
     }
 
-    public String getOrder_id() {
-        return order_id;
+    public String getType() {
+        return type;
     }
 
-    public void setOrder_id(String order_id) {
-        this.order_id = order_id;
+    public void setType(String type) {
+        this.type = type;
     }
 
-    public String getStatus() {
-        return status;
+    public Data getData() {
+        return data;
     }
 
-    public void setStatus(String status) {
-        this.status = status;
+    public void setData(Data data) {
+        this.data = data;
+    }
+
+    public static class Data {
+
+        @JsonProperty("order_id")
+        private String orderId;
+
+        private BigDecimal amount;
+
+        public Data() {
+        }
+
+        public String getOrderId() {
+            return orderId;
+        }
+
+        public void setOrderId(String orderId) {
+            this.orderId = orderId;
+        }
+
+        public BigDecimal getAmount() {
+            return amount;
+        }
+
+        public void setAmount(BigDecimal amount) {
+            this.amount = amount;
+        }
     }
 }

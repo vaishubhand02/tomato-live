@@ -42,7 +42,7 @@ public class RiderOfferService {
         offer.setOrderId(orderId);
         offer.setStatus("PENDING");
         offer.setCreatedAt(LocalDateTime.now());
-        offer.setExpiresAt(LocalDateTime.now().plusMinutes(5));
+        offer.setExpiresAt(LocalDateTime.now().plusSeconds(30));
         return riderOfferRepository.save(offer);
     }
     public void expirePendingOffers(String orderId) {
