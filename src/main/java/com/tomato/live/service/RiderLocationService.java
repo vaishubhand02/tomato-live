@@ -3,18 +3,20 @@ package com.tomato.live.service;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
-import com.tomato.live.dto.RiderLocationRequest;
-import com.tomato.live.entity.RiderLocation;
-import com.tomato.live.repository.RiderLocationRepository;
 import com.tomato.live.controller.OrderTrackingController;
+import com.tomato.live.dto.RiderLocationRequest;
 import com.tomato.live.entity.Order;
 import com.tomato.live.entity.OrderStatus;
-import com.tomato.live.repository.OrderRepository;
-import com.tomato.live.repository.UserRepository;
+import com.tomato.live.entity.RiderLocation;
+import com.tomato.live.entity.User;
 import com.tomato.live.entity.UserRole;
-import org.springframework.security.access.AccessDeniedException;
+import com.tomato.live.repository.OrderRepository;
+import com.tomato.live.repository.RiderLocationRepository;
+import com.tomato.live.repository.UserRepository;
 
 @Service
 public class RiderLocationService {
@@ -34,6 +36,25 @@ public class RiderLocationService {
         this.orderRepository = orderRepository;
         this.orderTrackingController = orderTrackingController;
         this.userRepository = userRepository;
+    }
+    public double calculateOrderETA(Order order) {
+
+        RiderLocation riderLocation = riderLocationRepository
+                .findById(order.getRiderId())
+                .orElseThrow(() ->
+                        new IllegalStateException("Rider location not found"));
+
+        User restaurant = userRepository
+                .findByIdAndRole(order.getRestaurantId(), UserRole.RESTAURANT)
+                .orElseThrow(() ->
+                        new IllegalStateException("Restaurant not found"));
+
+        return calculateETA(
+                riderLocation.getLatitude(),
+                riderLocation.getLongitude(),
+                restaurant.getLatitude(),
+                restaurant.getLongitude()
+        );
     }
 
     public RiderLocation updateLocation(
@@ -84,6 +105,11 @@ public class RiderLocationService {
             update.put("latitude", savedLocation.getLatitude());
             update.put("longitude", savedLocation.getLongitude());
             update.put("updatedAt", savedLocation.getUpdatedAt());
+            try {
+                update.put("etaMinutes", calculateOrderETA(order));
+            } catch (Exception e) {
+                update.put("etaMinutes", null);
+            }
 
             orderTrackingController.sendUpdate(order.getId(), update);
         }
@@ -129,5 +155,20 @@ public class RiderLocationService {
         double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 
         return earthRadius * c;
+    }
+    public double calculateETA(
+            double riderLat,
+            double riderLon,
+            double restaurantLat,
+            double restaurantLon) {
+
+        double distance = calculateDistance(
+                riderLat, riderLon,
+                restaurantLat, restaurantLon);
+
+        // Assumed average speed: 20 km/hour
+        double averageSpeed = 20.0;
+
+        return (distance / averageSpeed) * 60;
     }
 }
