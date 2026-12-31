@@ -38,7 +38,9 @@ public class SecurityConfig {
                 	    "/v3/api-docs/**"
                 	).permitAll()
 
-                .anyRequest().authenticated()
+                	.requestMatchers("/", "/error").permitAll()
+
+                	.anyRequest().authenticated()
                 
             )
 
